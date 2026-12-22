@@ -1,6 +1,7 @@
 package vn.edu.vhu.ltdd.a6controls;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -9,14 +10,18 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -36,7 +41,8 @@ public class MainActivity extends AppCompatActivity {
     private Spinner spMonHoc;
     private RadioGroup rgHeDaoTao;
     private CheckBox cbSang, cbChieu, cbToi;
-    private MaterialSwitch swThongBao;
+    private TextView tvSoBuoiDaChon;
+    private MaterialSwitch swThongBao, swCheDoToi;
     private ToggleButton tgUuTien;
 
     @Override
@@ -57,7 +63,9 @@ public class MainActivity extends AppCompatActivity {
         cbSang = findViewById(R.id.cbSang);
         cbChieu = findViewById(R.id.cbChieu);
         cbToi = findViewById(R.id.cbToi);
+        tvSoBuoiDaChon = findViewById(R.id.tvSoBuoiDaChon);
         swThongBao = findViewById(R.id.swThongBao);
+        swCheDoToi = findViewById(R.id.swCheDoToi);
         tgUuTien = findViewById(R.id.tgUuTien);
         Button btnXacNhan = findViewById(R.id.btnXacNhan);
         Button btnLamLai = findViewById(R.id.btnLamLai);
@@ -80,9 +88,15 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // ---- CheckBox: lắng nghe thay đổi ----
-        cbToi.setOnCheckedChangeListener((buttonView, isChecked) ->
-                Log.d(TAG, "Buổi Tối: " + (isChecked ? "chọn" : "bỏ chọn")));
+        // ---- NC2: Dùng chung một OnCheckedChangeListener cho cả 3 CheckBox để đếm buổi ----
+        CompoundButton.OnCheckedChangeListener buoiHocListener = (buttonView, isChecked) -> {
+            capNhatSoBuoiDaChon();
+            Log.d(TAG, buttonView.getText() + ": " + (isChecked ? "chọn" : "bỏ chọn"));
+        };
+        cbSang.setOnCheckedChangeListener(buoiHocListener);
+        cbChieu.setOnCheckedChangeListener(buoiHocListener);
+        cbToi.setOnCheckedChangeListener(buoiHocListener);
+        capNhatSoBuoiDaChon();
 
         // ---- RadioGroup: chọn 1 hệ đào tạo ----
         rgHeDaoTao.setOnCheckedChangeListener((group, checkedId) -> {
@@ -95,12 +109,39 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "Hệ đào tạo: " + he);
         });
 
-        // ---- MaterialSwitch ----
+        // ---- MaterialSwitch: Nhận thông báo ----
         swThongBao.setOnCheckedChangeListener((buttonView, isChecked) ->
                 Log.d(TAG, "Nhận thông báo: " + isChecked));
 
+        // ---- NC3: Switch Chế độ tối đổi giao diện ngay lập tức ----
+        int nightFlags = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        swCheDoToi.setChecked(nightFlags == Configuration.UI_MODE_NIGHT_YES);
+        swCheDoToi.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            int targetMode = isChecked
+                    ? AppCompatDelegate.MODE_NIGHT_YES
+                    : AppCompatDelegate.MODE_NIGHT_NO;
+            Log.d(TAG, "NC3 - Chế độ tối: " + isChecked);
+            if (AppCompatDelegate.getDefaultNightMode() != targetMode) {
+                AppCompatDelegate.setDefaultNightMode(targetMode);
+            }
+        });
+
         btnXacNhan.setOnClickListener(v -> xacNhan());
         btnLamLai.setOnClickListener(v -> lamLai());
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        // Cập nhật lại bộ đếm buổi học sau khi hệ thống khôi phục trạng thái các CheckBox khi xoay màn hình
+        capNhatSoBuoiDaChon();
+    }
+
+    /** NC2: Cập nhật số lượng buổi học đang được tích chọn. */
+    private void capNhatSoBuoiDaChon() {
+        int soBuoi = FormValidationUtils.demSoBuoi(
+                cbSang.isChecked(), cbChieu.isChecked(), cbToi.isChecked());
+        tvSoBuoiDaChon.setText(getString(R.string.so_buoi_da_chon, soBuoi));
     }
 
     /** Kiểm tra dữ liệu lần lượt theo thứ tự màn hình rồi chuyển sang ConfirmActivity. */
@@ -157,7 +198,7 @@ public class MainActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    /** Đưa mọi control về trạng thái mặc định ban đầu. */
+    /** Đưa mọi control nhập liệu về trạng thái mặc định ban đầu. */
     private void lamLai() {
         edtHoTen.setText("");
         edtMssv.setText("");
@@ -168,6 +209,7 @@ public class MainActivity extends AppCompatActivity {
         cbSang.setChecked(false);
         cbChieu.setChecked(false);
         cbToi.setChecked(false);
+        capNhatSoBuoiDaChon();
         swThongBao.setChecked(true);
         tgUuTien.setChecked(false);
         edtHoTen.requestFocus();

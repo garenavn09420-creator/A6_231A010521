@@ -108,6 +108,14 @@
             android:layout_height="wrap_content"
             android:text="@string/buoi_toi" />
 
+        <!-- NC2: Đếm số buổi đã chọn ngay dưới nhóm CheckBox -->
+        <TextView
+            android:id="@+id/tvSoBuoiDaChon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textStyle="italic" />
+
         <!-- ===== Switch (Material) và ToggleButton ===== -->
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swThongBao"
@@ -117,6 +125,14 @@
             android:checked="true"
             android:minHeight="48dp"
             android:text="@string/label_thong_bao" />
+
+        <!-- NC3: Switch Chế độ tối đổi giao diện ngay lập tức -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swCheDoToi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/label_dark_mode" />
 
         <ToggleButton
             android:id="@+id/tgUuTien"
